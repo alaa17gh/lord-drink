@@ -58,6 +58,7 @@ const loc = f => lang === 'en' ? f.en : f, ui = () => UI[lang];
   function words() {
     const t = ui(), h = document.documentElement; h.lang = lang; h.dir = lang === 'en' ? 'ltr' : 'rtl'; document.title = t.brand;
     document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]);
+    $('#year').textContent = new Date().getFullYear(); $('#footnav').setAttribute('aria-label', t.brand);
     $('#lang').lang = lang === 'en' ? 'ar' : 'en';
     $('#price').textContent = `${ar(PRICE)} ${t.cur}${t.sep}${t.ml}`;
     $('#tabs').setAttribute('aria-label', t.pick); $('#flavors').setAttribute('aria-label', t.flavors);
