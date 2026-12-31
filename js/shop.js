@@ -78,5 +78,9 @@ const loc = f => lang === 'en' ? f.en : f, ui = () => UI[lang];
   // الهيدر يبقى ثابتًا، ويأخذ خلفية بعد النزول
   const stick = () => $('#bar').classList.toggle('stuck', scrollY > 24);
   addEventListener('scroll', stick, { passive: true }); stick();
+  // المقدمة: النص يظهر بعد وصول السائل. وإن تعذّر المشهد ثلاثي الأبعاد تظهر نسخة ثابتة
+  $('#top').classList.add('intro');
+  window.noStage = () => { if (!window.stage) { document.body.classList.add('nogl'); $('#top').classList.remove('intro') } };
+  setTimeout(noStage, 12000);
   words();
 }

@@ -9,8 +9,8 @@ const C = h => new T.Color(h);
 
 let R;
 try { R = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }) }
-catch { document.body.classList.add('nogl') }
-if (R) start();
+catch { noStage() }
+if (R) start().catch(noStage);
 
 async function start() {
   await Promise.race([Promise.all([document.fonts.load('80px Rakkas', 'لورد درنك Lord'), document.fonts.load('700 40px Alexandria', 'لورد درنك Lord')]), new Promise(r => setTimeout(r, 3500))]).catch(() => {});
@@ -204,9 +204,9 @@ async function start() {
 
   /* ---- الخلفية والاسم ---- */
   const word = document.createElement('canvas'), wt = new T.CanvasTexture(word); wt.colorSpace = T.SRGBColorSpace; wt.generateMipmaps = false; wt.minFilter = T.LinearFilter;
-  const U = { ht: { value: ht }, wt: { value: wt }, half: { value: new T.Vector2() }, t: { value: 0 }, bg: { value: C('#fff') }, disc: { value: C('#fff') }, dp: { value: new T.Vector3() }, A: { value: C('#fff') }, Ad: { value: C('#fff') }, B: { value: C('#fff') }, Bd: { value: C('#fff') }, sc: { value: null }, bt: { value: new T.Vector3() }, px: { value: .01 } };
+  const U = { ht: { value: ht }, wt: { value: wt }, half: { value: new T.Vector2() }, t: { value: 0 }, bg: { value: C('#fff') }, disc: { value: C('#fff') }, dp: { value: new T.Vector3() }, A: { value: C('#fff') }, Ad: { value: C('#fff') }, B: { value: C('#fff') }, Bd: { value: C('#fff') }, sc: { value: null }, bt: { value: new T.Vector3() }, st: { value: new T.Vector4(0, 1, -99, -99) }, px: { value: .01 } };
   const VS = 'varying vec2 p,uv0;uniform vec2 half_;void main(){uv0=uv;p=position.xy*half_;gl_Position=vec4(position.xy,Z,1.);}'.replaceAll('half_', 'half1');
-  const HEAD = `precision highp float;varying vec2 p,uv0;uniform vec2 half1;uniform sampler2D ht,wt,sc;uniform float t,px;uniform vec3 bg,disc,dp,A,Ad,B,Bd,bt;
+  const HEAD = `precision highp float;varying vec2 p,uv0;uniform vec2 half1;uniform sampler2D ht,wt,sc;uniform float t,px;uniform vec3 bg,disc,dp,A,Ad,B,Bd,bt;uniform vec4 st;
   vec4 hh(float x){float i=clamp((x/half1.x*.5+.5)*${N - 1}.,0.,${N - 1}.);float a=floor(i);return mix(texelFetch(ht,ivec2(int(a),0),0),texelFetch(ht,ivec2(int(min(a+1.,${N - 1}.)),0),0),i-a);}
   float hash(vec2 q){return fract(sin(dot(q,vec2(41.3,289.1)))*43758.5);}
   float noise(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hash(vec2(i,1.)),hash(vec2(i+1.,1.)),f);}
@@ -256,6 +256,21 @@ async function start() {
       float d=(k.x-p.y)/la,e=(k.z-p.y)/lb;
       float m=max(d,e);vec2 o=vec2(sin(p.y*3.1+t*1.3)+.6*sin(p.y*7.+p.x*2.-t*1.9),cos(p.x*2.7+t))*.0034*smoothstep(0.,.8,m);float sl=(k2.x-k0.x)/.12;o.x-=sl*.012*step(0.,m)*exp(-max(m,0.)*.8);o.y+=.006*smoothstep(0.,.1,m);
       vec3 s=texture2D(sc,uv0+o).rgb,c=s;
+      // عمود السائل المنسكب: st = المركز، نصف العرض، أعلاه، أسفله
+      if(p.y<st.z&&p.y>st.w){
+        float ta=sqrt(clamp((st.z-p.y)/1.5,0.,1.))*sqrt(clamp((p.y-st.w)/.9,0.,1.));
+        float hw=st.y*ta*(1.+.12*sin(p.y*1.1+t*8.)+.07*sin(p.y*2.9+t*15.)+1.1*exp(-max(p.y-k.x,0.)*2.2));
+        float x=(p.x-st.x-.13*sin(p.y*.8+t*6.))/max(hw,.001);
+        if(abs(x)<1.){
+          float z=sqrt(1.-x*x),r1=noise(x*6.+3.+.4*sin(p.y+t*7.))*noise(p.y*.9+t*10.+x*2.5),r2=noise(x*15.)*noise(p.y*2.2+t*16.);
+          vec3 q=texture2D(sc,uv0+vec2(-x*(1.-z)*.05+(r1-.25)*.02,(r2-.25)*.02)).rgb;
+          vec3 e2=mix(q*exp(-(1.08-min(A*1.15,1.))*(.5+z*1.3))*1.25,mix(A*1.12,Ad,.62*(1.-z)),.84);
+          e2+=(A*.95+.05)*r1*.5+(A*.5+.4)*pow(r2,2.)*.6;
+          e2+=(A*.4+.6)*smoothstep(.1,0.,abs(x+.5+.08*sin(p.y*2.+t*9.)))*.42*(.3+r1);
+          c=mix(c,e2,smoothstep(1.,1.-px*2./max(hw,.05),abs(x)));
+          s=c;
+        }
+      }
       c=mix(c,wet(s,A,Ad,d,max(d,0.),.16,sl),smoothstep(0.,px*1.5,d));
       c=mix(c,wet(c,B,Bd,e,.5+(5.-p.y)*.16,.72,(k2.z-k0.z)/.12),smoothstep(0.,px*1.5,e));
       c=c/(1.+max(max(c.r,max(c.g,c.b))-.92,0.)*.9);
@@ -283,7 +298,20 @@ async function start() {
   function theme() { const f = FLAVORS[cur]; U.bg.value.set(f.bg); U.disc.value.set(f.disc); U.A.value.set(f.liq); U.Ad.value.set(f.deep); dm.material.color.set(f.liq); dm.material.emissive.set(f.liq); dm.material.emissiveIntensity = .3; crown.material.color.set(f.liq); crown.material.emissive.set(f.liq); crown.material.emissiveIntensity = .4; dress(cur); bodies.forEach((b, i) => b.g.visible = i === cur); paintWord(); shop.show(cur) }
   function place(fall) { bodies[cur].list.forEach((b, i) => { b.x = b.fx * D * W * .97; b.vx = 0; b.vy = 0; if (fall && b.d < .5) { b.y = 6.5 + i * .7; b.wet = false } else { b.y = level - b.d - (fall ? 3 : 0); b.wet = true } }) }
   // وضع السكون: السائل والزجاجة والفواكه في أماكنها بلا حركة دخول
-  function rest() { place(false); drain = 9; by = level + (W < 5 ? .2 : 1.1); bvy = 0; spin = 0; dive = 0; bwet = false }
+  function rest() { place(false); drain = 9; by = level + (W < 5 ? .2 : 1.1); bvy = 0; spin = 0; dive = 0; bwet = false; endIntro() }
+  // المقدمة: ينسكب السائل من الأعلى ويستقر، ثم تسقط الزجاجة والفواكه عليه
+  let it = -1, drop = 0;
+  function endIntro() { it = -1; drop = 0; U.st.value.set(0, 1, -99, -99); hero.classList.remove('intro') }
+  function intro() { hero.classList.add('intro'); it = 0; drop = 1; by = 9; bvy = 0; spin = .75; bodies[cur].list.forEach((b, i) => { b.y = 6.6 + i * .8; b.vy = 0; b.wet = false }) }
+  function pour(dt) {
+    it += dt; const m = W < 5, cx = m ? 0 : bx, head = 6 - 26 * it * it, tail = it > 1.75 ? 7.5 - 30 * (it - 1.75) ** 2 : 9;
+    if (tail < level - .5) U.st.value.set(0, 1, -99, -99); else U.st.value.set(cx, m ? .72 : 1.35, tail, Math.max(-7, head));
+    if (it > .7 && tail > level + 1) {
+      poke(cx, (Math.random() - .58) * 2.6, m ? .5 : 1); if (Math.random() < .5) spray(cx, surf(cx), 2, 5.2, m ? .9 : 1.6);
+    }
+    if (it > 1.5) hero.classList.remove('intro');
+    if (it > 4) endIntro();
+  }
   function resize() {
     const w = hero.clientWidth, hh = hero.clientHeight, m = w < 720 || w < hh; W = H * w / hh;
     R.setPixelRatio(dpr); R.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix();
@@ -299,6 +327,7 @@ async function start() {
     if (next < 0) { rest(); sim(.01) } draw();
   };
   window.goFlavor = i => {
+    if (it >= 0 && it < 2.9) { setTimeout(() => goFlavor(i), 300); return }
     if (i === cur && next < 0) return; shop.tab(i);
     if (next >= 0) { want = i; return }
     if (calm) { cur = i; theme(); place(false); return }
@@ -315,8 +344,9 @@ async function start() {
 
   function sim(dt) {
     time += dt; mx += (tx - mx) * dt * 5; my += (ty - my) * dt * 5;
+    if (it >= 0) pour(dt);
     if (next >= 0) { flood += dt / .95; if (flood >= 1) swap() }
-    drain += dt; const L = level + (drain < 1.25 ? (7.5 - level) * (1 - ss(.05, 1.25, drain)) : 0);
+    drain += dt; const L = it >= 0 ? mix(-6.4, level, ss(.5, 2.05, it)) : level + (drain < 1.25 ? (7.5 - level) * (1 - ss(.05, 1.25, drain)) : 0);
     // موجات
     for (let i = 0; i < N; i++) { const l = h[Math.max(0, i - 1)], r = h[Math.min(N - 1, i + 1)]; v[i] += ((l + r - 2 * h[i]) * 1500 - h[i] * 9 - v[i] * 1.5) * dt }
     for (let i = 0; i < N; i++) h[i] = clamp(h[i] + v[i] * dt, -2.4, 2.4);
@@ -330,7 +360,11 @@ async function start() {
     if (next >= 0) { dm.material.color.set(FLAVORS[next].liq); dm.material.emissive.set(FLAVORS[next].liq); if (Math.abs(fx) < W + 1) { spray(D * (fx + .4), mix(-1, 4.6, Math.random()), 3, 4, .5, -7 * D); poke(D * (fx - 1.2), 1.6, .7) } }
     // الزجاجة
     const sy = L + .1 * Math.sin(time * 1.1) + (surf(bx) - L) * .15 + (W < 5 ? .2 : 1.1);
-    if (dive) bvy -= 34 * dt; else { const g = drain < .55 ? 0 : 1; bvy += ((sy - by) * 17 * g - bvy * (by > sy + 1 ? .8 : 2.1)) * dt; if (g) bvy = clamp(bvy, -14, 15) }
+    if (drop) {
+      if (it < 2.05) { by = 9; bvy = 0; spin = .75 } else bvy = Math.max(-12.5, bvy - 24 * dt);
+      if (by - 2.3 * bs < surf(bx) && drop === 1) { drop = 2; burst(1.25); spray(bx, surf(bx), phone ? 60 : 110, 9.5, 1.6); poke(bx, -11, 1.1) }
+      if (by < sy) drop = 0;
+    } else if (dive) bvy -= 34 * dt; else { const g = drain < .55 ? 0 : 1; bvy += ((sy - by) * 17 * g - bvy * (by > sy + 1 ? .8 : 2.1)) * dt; if (g) bvy = clamp(bvy, -14, 15) }
     by += bvy * dt; if (by < -10) { by = -10; bvy = 0 }
     const tip = by + 1.4 * bs < surf(bx); if (bwet && !tip && !dive) { burst(clamp(Math.abs(bvy) / 8, .5, 1.25)); spray(bx, surf(bx), phone ? 46 : 80, clamp(Math.abs(bvy), 4, 9.5), 1.5); poke(bx, clamp(bvy, 0, 11), 1) } if (!bwet && tip && dive) { burst(.8); spray(bx, surf(bx), 40, 7.5, 1.2); poke(bx, -9, 1) } bwet = tip;
     if (Math.abs(bvy) > 1.5 && !dive) poke(bx, bvy * dt * -1.2 * Math.min(1, W / 6), 1.1);
@@ -340,6 +374,7 @@ async function start() {
     sim0(dt); crownStep(dt);
     // الفواكه
     for (const b of bodies[cur].list) {
+      if (it >= 0 && it < 1.7) { b.m.position.set(b.x, 20, b.z); continue }
       const s = surf(b.x), goal = s - b.d + b.s * .12, r = b.s * (W < 4 ? .62 : 1);
       if (b.y > goal + r * .7) { b.vy -= 17 * dt; } else { b.vy += (clamp((goal - b.y) * 26, -30, 34) - b.vy * 4.2) * dt }
       const w = b.y < s; if (w !== b.wet) { b.wet = w; const f = Math.abs(b.vy); if (f > 3) { spray(b.x, s, 6 + r * 14 | 0, f * .6, r); poke(b.x, w ? -f * r * .9 : f * r * .4, r) } }
@@ -371,7 +406,7 @@ async function start() {
   const step = dt => { const n = Math.ceil(dt / .009); for (let i = 0; i < n; i++) sim(dt / n) };
   new IntersectionObserver(([e]) => { live = e.isIntersecting }).observe(hero);
   window.stage = { step, draw, stop() { live = false; R.setAnimationLoop(null) } };
-  step(.02); draw(); canvas.classList.add('on');
+  step(.02); draw(); if (!calm) { intro(); step(.01); draw() } canvas.classList.add('on');
   R.setAnimationLoop(now => {
     const raw = now - prev; prev = now; if (!live || document.hidden) return;
     step(clamp(raw / 1000, .001, .034)); draw();
