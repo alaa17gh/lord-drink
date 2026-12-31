@@ -1,8 +1,8 @@
 # لورد درنك | Lord Drink
 
-موقع تفاعلي لعلامة مشروبات عراقية تجريبية: زجاجة ثلاثية الأبعاد تطفو في سائل متحرك، وموجة تغطي الشاشة مع كل نكهة. بالعربية والإنجليزية.
+موقع تفاعلي لعلامة مشروبات عراقية تجريبية: زجاجة ثلاثية الأبعاد تطفو في سائل متحرك، وعصير ينسكب من الأعلى مع كل نكهة. بالعربية والإنجليزية.
 
-An interactive landing page for a fictional Iraqi drinks brand: a 3D glass bottle floating in simulated liquid, with a wave that sweeps the screen on every flavour change. Arabic and English.
+An interactive landing page for a fictional Iraqi drinks brand: a 3D glass bottle floating in simulated liquid, with juice pouring in from above on every flavour change. Arabic and English.
 
 ## التقنيات
 
