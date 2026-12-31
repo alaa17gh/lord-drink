@@ -1,4 +1,4 @@
-// المشهد ثلاثي الأبعاد: السائل والقنينة والفواكه
+// المشهد ثلاثي الأبعاد: السائل والزجاجة والفواكه
 import * as T from 'three';
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const canvas = document.getElementById('gl'), hero = document.getElementById('top'), info = document.getElementById('info');
@@ -16,7 +16,7 @@ async function start() {
   await Promise.race([Promise.all([document.fonts.load('80px Rakkas', 'لورد درنك Lord'), document.fonts.load('700 40px Alexandria', 'لورد درنك Lord')]), new Promise(r => setTimeout(r, 3500))]).catch(() => {});
   const phone = innerWidth < 720;
   let dpr = Math.min(devicePixelRatio, phone ? 1.75 : 2);
-  const H = 5;                       // نص ارتفاع المشهد بالوحدات
+  const H = 5;                       // نصف ارتفاع المشهد بالوحدات
   let D = lang === 'en' ? -1 : 1, W = 8, level = 0, bx = 0, bs = 1;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 60);
   cam.position.z = H / Math.tan(Math.PI / 12);
@@ -65,7 +65,7 @@ async function start() {
   };
   const aril = () => new T.Mesh(arilG, arilM);
 
-  /* نومي بصرة */
+  /* ليمون أسود */
   const limeG = blob((v, n) => { const u = nz(n.x * 2 + 3, n.y * 2, n.z * 2) * 1.6, r = 1 + nz(n.x * 3 + u, n.y * 3.4 - u, n.z * 2.7 + u) * .06 + nz(n.x * 9 + u * 4, n.y * 8 - u * 3, n.z * 10) * .008; v.multiplyScalar(r); v.y *= 1.06; if (n.y > .9) v.y += (n.y - .9) * 1.5 }, (c, n) => c.set('#6d4522').lerp(C('#23140b'), clamp(.45 + nz(n.x * 4 + n.y * 2, n.y * 3.3, n.z * 4.6 - n.x) * .8, 0, 1)), false, 90);
   const lime = () => new T.Mesh(limeG, std({ vertexColors: true, roughness: .62, clearcoat: .15 }));
   const citrus = (rind, pith, pulp, seg) => tex(512, 512, (x, w) => {
@@ -108,12 +108,12 @@ async function start() {
   const bodies = SETS.map(set => { const g = new T.Group(); g.visible = false; scene.add(g);
     const list = set.map(([fn, s, x, d, z], i) => { const m = fn(); m.rotation.set(rnd(1, -.2), rnd(6), rnd(.7, -.7)); g.add(m); return { m, s, fx: x, d, z, x: 0, y: 0, vx: 0, vy: 0, w: rnd(.5, -.5), rx: m.rotation.x, rz: m.rotation.z, ph: rnd(6), wet: true } }); return { g, list } });
 
-  /* ---- القنينة ---- */
+  /* ---- الزجاجة ---- */
   const curve = (pts, n = 90) => new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], p[1], 0)), false, 'centripetal').getPoints(n).map(p => new T.Vector2(Math.max(0, p.x), p.y));
   const outer = [[0, 0], [.8, .01], [1.02, .12], [1.1, .4], [1.1, 1.2], [1.1, 2.15], [1.03, 2.6], [.72, 3.1], [.47, 3.5], [.39, 4], [.39, 4.6], [.47, 4.66], [.47, 4.86], [.4, 4.9]];
   const bottleG = new T.LatheGeometry(curve(outer), 72), liquidG = new T.LatheGeometry(curve(outer.slice(0, 9).map(([r, y]) => [r * .925, y * .93 + .24]).concat([[.35, 3.75], [.33, 3.71], [0, 3.7]])), 64);
   const capG = (() => { const g = new T.CylinderGeometry(.5, .56, .3, 84, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r > .45 && p.getY(i) < .14) { const k = 1 + .06 * Math.cos(Math.atan2(z, x) * 21); p.setX(i, x * k); p.setZ(i, z * k) } } g.computeVertexNormals(); return g })();
-  // مكان الحبر الذهبي: نرسمه مرة لون ومرة خريطة معدن
+  // مكان الحبر الذهبي: يُرسم مرة لونًا ومرة خريطة معدن
   const gold = (x, w, h, c) => {
     x.strokeStyle = x.fillStyle = c; x.fillRect(0, 22, w, 9); x.fillRect(0, h - 20, w, 7);
     x.lineWidth = 8; x.beginPath(); x.arc(w / 2, 300, 268, 0, 7); x.stroke();
@@ -148,7 +148,7 @@ async function start() {
   const lab = new T.Mesh(labG, labM); lab.position.y = 1.32;
   const liquid = new T.Mesh(liquidG, liqM);
   liquid.renderOrder = 1; lab.renderOrder = 1; rim.renderOrder = 2; shell.renderOrder = 3;
-  // سماكة الرقبة، حافة السائل، حبّات الندى، وفقاعات جوّه القنينة
+  // سماكة الرقبة، حافة السائل، حبّات الندى، وفقاعات داخل الزجاجة
   const throat = new T.Mesh(new T.LatheGeometry(curve([[.8, 2.75], [.6, 3.08], [.38, 3.5], [.3, 4], [.3, 4.7]], 40), 48), shell.material.clone()); throat.material.normalMap = null; throat.material.envMapIntensity = .8; throat.renderOrder = 2;
   const ring = new T.Mesh(new T.TorusGeometry(.345, .018, 10, 48), std({ transparent: true, opacity: .8, roughness: .1 })); ring.rotation.x = Math.PI / 2; ring.position.y = 3.745;
   const prof = curve(outer, 400), rad = y => { let b = prof[0]; for (const q of prof) if (Math.abs(q.y - y) < Math.abs(b.y - y)) b = q; return b.x };
@@ -160,7 +160,7 @@ async function start() {
   let labels = FLAVORS.map(label);
   const dress = i => { const f = FLAVORS[i]; labM.map = labels[i]; labM.needsUpdate = true; liqM.color.set(f.liq); liqM.color.lerp(C('#fff'), .06); liqM.attenuationColor.set(f.liq); liqM.emissive.set(f.liq); liqM.emissiveIntensity = .38; ring.material.color.set(f.liq).lerp(C('#fff'), .5); beads.material.color.set(f.liq).lerp(C('#fff'), .72); fizz.material.color.set(f.liq).lerp(C('#fff'), .6); capM.color.set(f.word).lerp(C(f.liq), .5); rim.material.uniforms.c.value.set(f.liq).lerp(C('#fff'), .55) };
 
-  // صور القناني للأقسام الجوّه، ناخذها من نفس الموديل
+  // صور الزجاجات للأقسام الداخلية، ملتقطة من النموذج نفسه
   let fruits;
   const FO = new T.Object3D(), sim0 = (dt = 0) => { fz.forEach((b, i) => { b.y += b.v * dt; if (b.y > 3.66) b.y = .3; const q = b.y > 2.2 ? Math.min(.86, rad(b.y) * .915) : .9; FO.position.set(Math.sin(b.a) * q, b.y, Math.cos(b.a) * q); FO.scale.setScalar(b.s); FO.updateMatrix(); fizz.setMatrixAt(i, FO.matrix) }); fizz.instanceMatrix.needsUpdate = true };
   function snap() {
@@ -177,7 +177,7 @@ async function start() {
   }
   snap();
 
-  /* ---- الماي: نوابض على 200 نقطة ---- */
+  /* ---- الماء: نوابض على 200 نقطة ---- */
   const N = 200, h = new Float32Array(N), v = new Float32Array(N), HT = new Float32Array(N * 4), ht = new T.DataTexture(HT, N, 1, T.RGBAFormat, T.FloatType);
   const ix = x => clamp((x / W * .5 + .5) * (N - 1), 0, N - 1);
   const surf = x => { const i = ix(x), a = i | 0; return mix(HT[a * 4], HT[Math.min(N - 1, a + 1) * 4], i - a) };
@@ -188,7 +188,7 @@ async function start() {
   dm.frustumCulled = false; scene.add(dm);
   const spray = (x, y, n, pow, spread = 1, dx = 0) => { if (calm) return; for (let i = 0; i < n; i++) { const d = drops[dk = (dk + 1) % DN], a = (Math.random() - .5) * spread * 2; Object.assign(d, { on: 1, x: x + a * .9, y: y + Math.random() * .2, z: Math.random() * 2 - .4, vx: a * pow * .55 + dx, vy: pow * (.35 + Math.random() * .75), s: .025 + Math.random() ** 3 * .15 }) } };
 
-  // تاج الطشّار: غشاء سائل يرتفع ويتمزق
+  // تاج الرذاذ: غشاء سائل يرتفع ويتمزق
   const CU = 180, CV = 18, crG = new T.PlaneGeometry(1, 1, CU, CV), crown = new T.Mesh(crG, std({ side: 2, roughness: .04, clearcoat: 1, transparent: true, opacity: .8, envMapIntensity: 1.5 })); crown.visible = false; crown.frustumCulled = false; scene.add(crown);
   let cAge = 9, cPow = 1, cSeed = 0;
   const burst = p => { if (!calm) { cAge = 0; cPow = p; cSeed = Math.random() * 9 } };
@@ -282,6 +282,8 @@ async function start() {
   }
   function theme() { const f = FLAVORS[cur]; U.bg.value.set(f.bg); U.disc.value.set(f.disc); U.A.value.set(f.liq); U.Ad.value.set(f.deep); dm.material.color.set(f.liq); dm.material.emissive.set(f.liq); dm.material.emissiveIntensity = .3; crown.material.color.set(f.liq); crown.material.emissive.set(f.liq); crown.material.emissiveIntensity = .4; dress(cur); bodies.forEach((b, i) => b.g.visible = i === cur); paintWord(); shop.show(cur) }
   function place(fall) { bodies[cur].list.forEach((b, i) => { b.x = b.fx * D * W * .97; b.vx = 0; b.vy = 0; if (fall && b.d < .5) { b.y = 6.5 + i * .7; b.wet = false } else { b.y = level - b.d - (fall ? 3 : 0); b.wet = true } }) }
+  // وضع السكون: السائل والزجاجة والفواكه في أماكنها بلا حركة دخول
+  function rest() { place(false); drain = 9; by = level + (W < 5 ? .2 : 1.1); bvy = 0; spin = 0; dive = 0; bwet = false }
   function resize() {
     const w = hero.clientWidth, hh = hero.clientHeight, m = w < 720 || w < hh; W = H * w / hh;
     R.setPixelRatio(dpr); R.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix();
@@ -294,7 +296,7 @@ async function start() {
   }
   window.relang = () => {
     D = lang === 'en' ? -1 : 1; labels.forEach(t => t.dispose()); labels = FLAVORS.map(label); snap(); dress(cur); resize(); shop.tab(next >= 0 ? next : cur);
-    if (next < 0) { by = -9; bvy = 0; spin = 1; drain = .3; bwet = true; if (calm) { by = level; sim(.01) } } draw();
+    if (next < 0) { rest(); sim(.01) } draw();
   };
   window.goFlavor = i => {
     if (i === cur && next < 0) return; shop.tab(i);
@@ -302,7 +304,7 @@ async function start() {
     if (calm) { cur = i; theme(); place(false); return }
     next = i; flood = 0; info.classList.add('out'); U.B.value.set(FLAVORS[i].liq); U.Bd.value.set(FLAVORS[i].deep); dive = 1; bvy = 3.2;
   };
-  window.jumpFlavor = i => { if (i === cur && next < 0) return; next = -1; want = -1; dive = 0; info.classList.remove('out'); cur = i; theme(); place(false); by = level; bvy = 0; spin = 0; draw() };
+  window.jumpFlavor = i => { if (i === cur && next < 0) return; next = -1; want = -1; dive = 0; info.classList.remove('out'); cur = i; theme(); rest(); sim(.01); draw() };
   window.splashNow = () => { bvy -= 7; burst(.6); poke(bx, -5, .8); spray(bx, surf(bx), 26, 6) };
   function swap() {
     cur = next; next = -1; theme(); lvl = 7.5 - level; drain = 0; place(true);
@@ -326,7 +328,7 @@ async function start() {
       HT[i * 4 + 2] = b; HT[i * 4 + 3] = b + .25;
     }
     if (next >= 0) { dm.material.color.set(FLAVORS[next].liq); dm.material.emissive.set(FLAVORS[next].liq); if (Math.abs(fx) < W + 1) { spray(D * (fx + .4), mix(-1, 4.6, Math.random()), 3, 4, .5, -7 * D); poke(D * (fx - 1.2), 1.6, .7) } }
-    // القنينة
+    // الزجاجة
     const sy = L + .1 * Math.sin(time * 1.1) + (surf(bx) - L) * .15 + (W < 5 ? .2 : 1.1);
     if (dive) bvy -= 34 * dt; else { const g = drain < .55 ? 0 : 1; bvy += ((sy - by) * 17 * g - bvy * (by > sy + 1 ? .8 : 2.1)) * dt; if (g) bvy = clamp(bvy, -14, 15) }
     by += bvy * dt; if (by < -10) { by = -10; bvy = 0 }
@@ -364,7 +366,7 @@ async function start() {
   /* ---- تشغيل ---- */
   const draw = () => { R.setRenderTarget(rt); R.render(scene, cam); R.setRenderTarget(null); R.render(fscene, fcam) };
   resize(); new ResizeObserver(() => { resize(); if (!live) draw() }).observe(hero);
-  theme(); place(!calm); if (!calm) { by = -9; bwet = true; spin = 1; drain = .3 } else by = level;
+  theme(); rest();
   let live = true, prev = performance.now(), slow = 0;
   const step = dt => { const n = Math.ceil(dt / .009); for (let i = 0; i < n; i++) sim(dt / n) };
   new IntersectionObserver(([e]) => { live = e.isIntersecting }).observe(hero);

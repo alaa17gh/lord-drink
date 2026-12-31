@@ -75,5 +75,8 @@ const loc = f => lang === 'en' ? f.en : f, ui = () => UI[lang];
   });
   $('#add').onclick = () => { if (shop.add(shop.cur)) window.splashNow?.(); else $('#box').scrollIntoView() };
   $('#order').onclick = () => note(ui().done);
+  // الهيدر يبقى ثابتًا، ويأخذ خلفية بعد النزول
+  const stick = () => $('#bar').classList.toggle('stuck', scrollY > 24);
+  addEventListener('scroll', stick, { passive: true }); stick();
   words();
 }
